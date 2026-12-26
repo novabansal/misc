@@ -1,0 +1,425 @@
+\documentclass[10.5pt,letterpaper]{article}
+
+\usepackage[margin=1.0in]{geometry}
+\usepackage{fontspec}
+\setmainfont{Times New Roman}
+\usepackage{amsmath,amssymb}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{tabularx}
+\usepackage{graphicx}
+\usepackage{xcolor}
+\usepackage{microtype}
+\usepackage[round,authoryear]{natbib}
+\usepackage[colorlinks=true,linkcolor=NavyBlue,citecolor=NavyBlue,urlcolor=NavyBlue]{hyperref}
+\definecolor{NavyBlue}{RGB}{30,72,115}
+\definecolor{MutedGray}{RGB}{90,98,106}
+\usepackage{titlesec}
+\usepackage{caption}
+\usepackage{fancyhdr}
+\usepackage{setspace}
+\usepackage{placeins}
+\def\UrlBreaks{\do\/\do-\do_\do.}
+\renewcommand{\UrlFont}{\ttfamily\small}
+
+\setstretch{1.08}
+\setlength{\parskip}{0.45em}
+\setlength{\parindent}{1.4em}
+
+\titleformat{\section}{\large\bfseries\color{black}}{\thesection.}{0.55em}{}
+\titleformat{\subsection}{\normalsize\bfseries\color{black}}{\thesubsection}{0.55em}{}
+\titlespacing*{\section}{0pt}{1.35em}{0.45em}
+\titlespacing*{\subsection}{0pt}{1.0em}{0.3em}
+
+\captionsetup{font=small,labelfont=bf,skip=6pt}
+
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\footnotesize\color{MutedGray}\textit{Methodological Critique of Wood (2026) / Clintel MBH98--99 Audit}}
+\fancyhead[R]{\footnotesize\color{MutedGray}\thepage}
+\renewcommand{\headrulewidth}{0.4pt}
+\renewcommand{\headrule}{\hbox to\headwidth{\color{MutedGray!45}\leaders\hrule height \headrulewidth\hfill}}
+
+\begin{document}
+
+\thispagestyle{plain}
+
+\begin{center}
+{\LARGE\bfseries Comment on ``Auditing the Infamous Climate Change Temperature Hockey Stick'': Archival Misreadings, Statistical Omissions, and Code Defects in the 2026 AI-Assisted Re-Analysis of Mann, Bradley, and Hughes (1998, 1999)\par}
+\vspace{0.9em}
+{\normalsize Independent Methodological Re-Audit\par}
+\vspace{0.3em}
+{\small\color{MutedGray} December 2026\par}
+\end{center}
+
+\vspace{0.4em}
+\noindent\rule{\linewidth}{0.6pt}
+
+\begin{abstract}
+\noindent
+In December 2026, \textit{Ad Crucem News} published an AI-assisted re-analysis of the Northern Hemisphere temperature reconstructions of \citet{mann1998} (MBH98) and \citet{mann1999} (MBH99), subsequently republished by the Clintel Foundation with an accompanying technical archive (\texttt{MBH-hockey-stick-audit.zip}). The exercise successfully emulates the published curves from the Penn State data archives and confirms several documented archival and statistical limitations of the original late-1990s reconstructions, including incomplete proxy-roster documentation, short-centered principal component bias, autocorrelated pre-1600 residuals, and an invalid $\mathrm{RE}>0$ significance threshold. However, an independent re-audit of all thirteen Python scripts, output files, and primary Penn State and NOAA archives reveals substantial defects that undermine the essay's central conclusions. First, multiple claims of undisclosed data handling---specifically the 1981--1995 instrumental extension in MBH98 Figure~7, the presence of instrumental predictors in post-1700 networks, negative pre-1600 detrended calibration skill, and the MBH99 PC1 $\mathrm{CO}_2$ adjustment---are directly contradicted by primary documentation housed inside the same archives and published papers. Second, the Monte Carlo null-model assessment misidentifies a raw, un-detrended 581-lag sample autocorrelation model as \citet{mcintyre2005grl}'s ARFIMA specification, omits two computed diagnostics stored in its own JSON output showing that observed PC1 variance (38.2\%) is never approached by synthetic noise (mean 3.0--13.5\%, maximum 25.5\% across 5,000 trials), and inflates false-positive $\mathrm{RE}\ge 0.50$ rates roughly threefold through 20th-century trend leakage. Third, the essay conflates regression weights with mean-shift contributions in AD~1400, generalizes a 50-year AD~1400--1449 verification failure to AD~1400--1600 despite positive verification $\mathrm{RE}$ in AD~1450 ($+0.31$) and AD~1500 ($+0.47$), overlooks the Euro-Atlantic skew and low EOF1 ceiling of the sparse 1854--1901 verification grid, and relies on script bugs that silently drop Greenland ($r=0.56$ detrended) and evaluate Southern Hemisphere proxies against austral winter. Finally, a unilateral December~19 revision shaped exclusively by one party to the historical dispute, coupled with the omission of post-1999 paleoclimatology, leaves the essay's sweeping grades unsupported by its own code and data.
+
+\vspace{0.5em}
+\noindent\textbf{Keywords:} paleoclimatology; MBH98; MBH99; principal component analysis; verification skill; reproducibility; LLM-assisted scientific auditing
+\end{abstract}
+
+\noindent\rule{\linewidth}{0.6pt}
+
+\section{Introduction}
+
+The Northern Hemisphere surface temperature reconstructions of \citet{mann1998} (hereafter MBH98) and \citet{mann1999} (MBH99) occupy a unique position in modern climate science. As the first quantitative, spatially resolved multiproxy reconstructions spanning six to ten centuries, they catalyzed both rapid methodological development in paleoclimatology and one of the most contentious statistical disputes in the geophysical sciences \citep{mcintyre2003,mcintyre2005grl,mcintyre2005ee,huybers2005,nrc2006,wahl2007}. Over the subsequent two decades, the field largely moved beyond MBH98's original stepwise eigenvector method and sparse late-1990s proxy roster, replacing them with expanded global proxy databases and multiple independent reconstruction frameworks \citep{moberg2005,mann2008,pages2k2019,neukom2019,ipcc2021}.
+
+In December 2026, \citet{wood2026} revisited MBH98 and MBH99 in an article for \textit{Ad Crucem News}---subsequently republished by the Clintel Foundation under the headline ``Auditing the Infamous Climate Change Temperature Hockey Stick''---reporting the results of two working sessions in which a large language model (Anthropic's Claude) rebuilt the MBH98 and MBH99 algorithms in Python from the Penn State Data Commons archives. Following public comments from Stephen McIntyre, Wood issued a revised version on December~19, 2026, accompanied by a downloadable archive (\texttt{MBH-hockey-stick-audit.zip}) containing a technical report (\texttt{Technical audit.html}), thirteen Python scripts, precomputed results, and figures. The revised article concludes that the AI-assisted rebuild ``confirms the central charges McIntyre and McKitrick leveled,'' assigns MBH98/99 an overall algorithm grade of D+ and a disclosure grade of F, and argues that ``skill appears only where thermometer records are among the predictors, and the centuries that made it famous are unsupported.''
+
+Lowering the technical barrier to auditing legacy computational work is, in principle, a welcome development. Releasing executable code alongside a technical critique is likewise commendable, because it allows third parties to verify not only the target study, but the audit itself. When that verification is carried out on \citet{wood2026}, however, a wide gap separates the narrow numerical emulation---which is largely sound---from the broader statistical, archival, and scientific claims erected upon it.
+
+To keep the record clear at the outset, several findings reported by \citet{wood2026} are empirically accurate and deserve plain acknowledgment. The Python rebuild matches the archived MBH98 reconstruction to $r = 0.9998$ (RMS difference $0.003\,^{\circ}\mathrm{C}$) and MBH99 to $r = 1.00000$ once the omitted Moroccan chronology (\texttt{morc014}) is restored. In doing so, it confirms three genuine archival discrepancies in MBH98---uniform proxy weights rather than listed weights, six rather than two North American tree-ring principal components (PCs) in AD~1400 and 1450, and an undocumented AD~1650 step---the latter two first identified by \citet{soderqvist2021}. It also correctly confirms that short-centered PCA preferentially weights series with 20th-century departures \citep{mcintyre2005grl,huybers2005}, that MBH98's footnote declaring any positive Reduction of Error ($\mathrm{RE}>0$) significant at the 99\% level fails even under white noise, that MBH98's pre-1600 calibration residuals are strongly autocorrelated, that the 50-year AD~1400--1449 interval is sensitive to the Gaspé cedar and western U.S.\ high-elevation pine series, and that post-1760 sparse-grid verification $r^2$ is heavily elevated by European instrumental predictors.
+
+What does \emph{not} survive scrutiny is the essay's central narrative of hidden manipulation, absent proxy skill, and statistical refutation. Direct inspection of the thirteen audit scripts, their stored JSON outputs, and the original Penn State and NOAA archives uncovers primary-source errors refuted by documents sitting inside the same downloaded directories, software defects that distort key proxy diagnostics, omitted negative controls and suppressed metrics that undercut the headline red-noise claim, an apples-to-oranges comparison of annual error bars against multidecadal means, and a unilateral revision process that converted an already narrow historical critique into a polemical brief. This comment documents each finding quantitatively and provides a reproducible counter-analysis.
+
+\section{Materials and Re-Audit Protocol}
+
+All computations reported here were performed directly on the same public datasets analyzed by \citet{wood2026}:
+\begin{enumerate}
+  \item The complete audit archive \path{MBH-hockey-stick-audit.zip} (revision dated December~19, 2026), comprising \texttt{README.txt}, \texttt{Technical audit.html}, thirteen Python scripts under \texttt{code/}, eight output files under \texttt{results/}, and five PNG charts under \texttt{charts/}, together with the published web texts from \textit{Ad Crucem News} and Clintel.
+  \item The official Penn State Data Commons archive for MBH98 (\path{mann-et-al-global-temps-climate-six-centuries-nature-1998.zip}), including \path{MultiProxy/multiproxy.txt}, \path{MultiProxy/README_MBH98_stats.rtf}, \path{FIGUREDATA/}, \path{PROXY/}, and \path{INSTRUMENTAL/}.
+  \item The Penn State Data Commons archive for MBH99 (\path{mann-et-al-nh-temps-past-millennium-grl-1999.zip}), the corresponding NOAA/NCEI archive (\path{mann99-nhem-noaa.txt} and \path{readme_mann1999.txt}), Climate Audit's collated \path{proxy.txt} table supplying \path{morc014}, and the online supplementary tables of \citet{wahl2007}.
+\end{enumerate}
+
+Using the audit's own core modules (\texttt{mbh.py}, \texttt{net.py}, \texttt{verif.py}, and \texttt{temp.py}) to guarantee strict apples-to-apples comparability, I carried out six targeted tests: (i) textual cross-checking of every archival-disclosure claim against the archived manuscript, README files, and published papers; (ii) an exact analytical derivation of the AD~1400 inverse-regression weights and intercept; (iii) stepwise removal of the Gaspé and Graybill series across AD~1400, 1450, 1500, and 1600; (iv) a vectorized $N = 1{,}000$ Monte Carlo benchmark adding white-noise, detrended-AR(1), pre-1902-ACF, detrended-ACF, and conventionally centered 22-proxy controls while evaluating observed PC1 variance fraction ($ev_1$) and observed hockey-stick index ($\mathrm{HSI} \ge 1.62$); (v) an oracle upper-bound projection of the observed 1854--1901 temperature field onto retained EOFs alongside geographic partitioning of the 172 sparse verification grid cells into European ($n=64$) and non-European ($n=108$) subsets; and (vi) line-by-line debugging of \path{local_temperature_and_splice.py}, \path{later_steps_and_single_step.py}, and \path{mbh99_tests.py}.
+
+\section{Primary-Source Misreadings Inside the Archived Documentation}
+
+A recurring premise of \citet{wood2026}---and the main justification for its F grade on disclosure---is that critical methodological choices in MBH98 and MBH99 were concealed from readers until exposed by external audits. Checking those allegations against the archived text files already present inside the Penn State downloads shows that four prominent charges rest on incomplete reading of the primary record.
+
+\subsection{The Figure 7 Instrumental Update (\texttt{fig7-nh.dat})}
+
+The Clintel text states that the series used in MBH98's climate-forcing analysis ``carries the thermometer record for 1981 to 1995 appended to the reconstruction, an addition the archive's description of the file does not mention and which is difficult to reconcile with his later insistence that nobody in the field had grafted one onto the other.'' In Section~8 of \texttt{Technical audit.html}, however, the underlying report candidly notes: ``The archive readme describes the file as the reconstructed series and does not mention the appended values. \emph{I did not check the paper's caption.}''
+
+Had the audit checked \path{MultiProxy/multiproxy.txt}---the archived manuscript sitting in the very same Penn State directory and explicitly quoted in Sections~4 and~5 of \texttt{Technical audit.html}---it would have found the published Figure~7 caption verbatim:
+\begin{quote}\small\ttfamily\raggedright
+Figure 7. Relationship of Northern hemisphere mean (NH) temperature with 3 candidate forcings between 1610 and 1995. (i) reconstructed NH temperature series from 1610-1980 update with raw data from 1981-1995.
+\end{quote}
+The 1981--1995 extension in \texttt{fig7-nh.dat} was neither hidden nor surreptitiously ``grafted'' to disguise a proxy decline: Figure~5a (\texttt{nhmean.dat}) keeps the 1400--1980 reconstruction and 1902--1995 instrumental record in separate columns, and Figure~7 openly documented its 1981--1995 update in \textit{Nature} on the day of publication. Elevating an AI agent's unverified omission into an imputation of bad faith is a basic failure of source verification.
+
+\subsection{Instrumental Predictors and Detrended Calibration Skill in MBH98 Table 1}
+
+In the December~19 revision, \citet{wood2026} downgraded the 1760--1980 period from B to C and the overall algorithm from C$-$ to D+ after testing the removal of long instrumental series from post-1700 networks, presenting the presence of thermometers among the predictors as a damaging revelation. Similarly, Section~3 highlights that detrended calibration $r^2$ in AD~1400--1500 is only $0.06$--$0.07$, implying that MBH98 obscured the absence of interannual calibration skill in its earliest centuries.
+
+Both facts were published explicitly in Table~1 of MBH98 (\path{MultiProxy/README_MBH98_stats.rtf}). First, Table~1 includes a dedicated column headed \texttt{inst} enumerating the exact count of historical and instrumental records in every step: $0$ (1400--1500), $1$ (1600), $2$ (1700), $3$ (1730), $5$ (1750), $8$ (1760), $12$ (1780), $15$ (1800), and $24$ (1820). Second, Mann et al.\ explicitly conducted and tabulated sensitivity Experiment~12 (\texttt{1820 (PR)}, 88 pure proxies, zero instrumental records, with 8 retained EOFs) and Experiment~13 (\texttt{1820 (IN)}, 24 instrumental records alone, 2 retained EOFs). Third, Table~1 reports a detrended Northern Hemisphere calibration resolved-variance column (\texttt{DET}) showing negative skill for all three earliest steps: $-0.04$ (1400), $-0.07$ (1450), and $-0.05$ (1500), jumping to $+0.42$ in 1600 and $+0.56$ in 1820. MBH98's pre-1600 lack of detrended interannual skill and its explicit inclusion of long European/North American instrumental records in later networks were not concealed; they were part of the published record from 1998.
+
+\subsection{The MBH99 PC1 $\mathrm{CO}_2$ Adjustment}
+
+Regarding the adjustment applied to North American PC1 in MBH99 (\texttt{pc1-fixed.dat}), the Clintel article remarks that ``the archive does not disclose how the ramp was derived,'' while the corresponding script (\path{mbh99_pc1_adjustment.py}, line~15) labels the scaling factor ``\texttt{bodge multiplier k}''---terminology lifted directly from Climate Audit commentary. It is true that the Penn State MBH99 zip file contains only numerical data files and no prose readme. Yet the derivation was openly presented in the four-page published paper \citep[][Fig.~1 and text]{mann1999}: the authors compared the low-frequency behavior of ITRDB PC1 against an independent Northern Hemisphere treeline composite after AD~1700, identified a post-1700 divergence consistent with hypothesized $\mathrm{CO}_2$ fertilization \citep{graybill1993}, and subtracted the smoothed residual to test sensitivity. Treating a bare numerical repository as if it were the entire scientific disclosure conflates repository sparsity with methodological secrecy.
+
+\section{Statistical, Methodological, and Code Defects}
+
+\subsection{Monte Carlo Red-Noise Tests: Misattribution, Trend Leakage, and Suppressed Diagnostics}
+
+Section~2 of \texttt{Technical audit.html} reports 1,000 Monte Carlo trials testing whether synthetic red noise subjected to MBH98's short-centered PCA produces hockey-stick leading components and spurious verification $\mathrm{RE}$. The Clintel article summarizes these simulations by stating that short-centering ``produced a hockey-stick-shaped leading component in 99 percent of trials, against 14 percent for conventional centering; under a milder noise model the figures were 84 percent and zero,'' and adds that ``networks of pure noise passed [\texttt{RE} $> 0$] between 18 and 82 percent of the time.'' Four interlocking defects compromise this argument.
+
+First, \texttt{Technical audit.html} asserts that its third noise model (\texttt{acf}) ``is the noise model of McIntyre and McKitrick (2005).'' Inspection of \texttt{code/mc.py} (lines~12--24) shows this is false. \citet{mcintyre2005grl} generated synthetic series from parametric fractionally differenced $\mathrm{ARFIMA}(0,d,0)$ processes. By contrast, \texttt{mc.py} computes the \emph{raw, un-detrended sample autocorrelation function} across all 581 lags of each actual proxy series, embeds it in a $581 \times 581$ Toeplitz covariance matrix, clips negative eigenvalues to $10^{-8}$, and multiplies Gaussian draws by its Cholesky factor. Because the real Graybill bristlecone and Gaspé series exhibit strong 20th-century trends ($+1.57$ to $+2.77$ SD over 1902--1980), estimating a full-length un-detrended sample ACF directly injects the non-stationary 20th-century signal into the ``trendless noise'' generator.
+
+Second, \texttt{mc.py} computed and wrote to \texttt{results/mc.json} two critical diagnostics that were subsequently omitted from both \texttt{Technical audit.html} and the Clintel article: (i) the variance fraction explained by PC1 (\texttt{ev1\_short}), and (ii) the fraction of noise trials exceeding a hockey-stick index of 1.5 (\texttt{frac\_short\_gt15}), close to the real MBH98 PC1 value of $\mathrm{HSI} = 1.62$. In \texttt{mc.json} itself, \texttt{frac\_short\_gt15} is \textbf{0.0\%} for both \texttt{ar1\_02} and \texttt{ar1}, meaning not a single AR(1) noise realization approached the observed $\mathrm{HSI}$ of 1.62; the 84\% headline figure was achieved only by setting an arbitrary threshold at $\mathrm{HSI} > 1.0$. Even more tellingly, observed short-centered PC1 captures \textbf{38.2\%} of total variance across the 70 North American chronologies (and \textbf{17.0\%} under conventional full-period centering), whereas \texttt{mc.json} records mean null PC1 variance of only 3.5\% (\texttt{ar1\_02}), 5.3\% (\texttt{ar1}), and 13.6\% (\texttt{acf}). Third, the Clintel article silently dropped the \texttt{ar1\_02} row altogether (where short-centered $\mathrm{HSI} > 1.0$ occurs in just 3.6\% of trials and $\mathrm{RE} \ge 0.50$ in 0.0\%). Fourth, \texttt{mc.py} never evaluated the 22-indicator verification $\mathrm{RE}$ using conventionally centered PCs (\texttt{Uc[:,:6]}), leaving the contribution of short-centering versus OLS boundary alignment unseparated.
+
+\begin{table}[t]
+\centering
+\caption{Vectorized Monte Carlo red-noise benchmarks ($N=1{,}000$ trials per model, seed~1998) on the 70-series North American AD~1400 network and full 22-indicator AD~1400 step. Observed MBH98 benchmarks are short-centered $\mathrm{HSI}=1.62$, variance fraction $ev_1 = 38.2\%$ (full-centered $17.0\%$), and verification $\mathrm{RE}=0.50$. The ``Pre-1902 ACF'' model estimates each proxy's sample ACF strictly prior to 1902 to prevent 20th-century trend leakage.}
+\label{tab:mc}
+\scriptsize
+\setlength{\tabcolsep}{3.6pt}
+\begin{tabular}{@{}lccccccc@{}}
+\toprule
+Noise Model & Med.\ $\mathrm{HSI}_s$ & $\mathrm{HSI}_s > 1.0$ & $\mathrm{HSI}_s \ge 1.62$ & Mean $ev_{1,s}$ (Max) & $\mathrm{RE}_{22,s} > 0$ & $\mathrm{RE}_{22,s} \ge 0.50$ (p99) & $\mathrm{RE}_{22,c} \ge 0.50$ (p99) \\
+\midrule
+White noise (i.i.d.)     & 0.60 & 0.0\%  & \textbf{0.0\%}  & \textbf{3.0\%} (3.7\%)   & 13.1\% & 0.0\% (0.19) & 0.0\% (0.12) \\
+Detrended AR(1)          & 1.12 & 81.9\% & \textbf{0.0\%}  & \textbf{5.0\%} (7.8\%)   & 32.5\% & 0.1\% (0.39) & 0.1\% (0.36) \\
+Pre-1902 ACF             & 1.43 & 98.2\% & \textbf{8.5\%}  & \textbf{8.9\%} (15.4\%)  & 63.5\% & \textbf{2.6\%} (0.53) & \textbf{1.6\%} (0.52) \\
+Linearly detrended ACF   & 1.47 & 98.7\% & 18.5\%          & 10.6\% (21.1\%)          & 77.2\% & 6.7\% (0.58) & 3.9\% (0.54) \\
+Raw ACF (audit \texttt{mc.py}) & 1.62 & 99.3\% & 49.4\%    & 13.5\% (25.5\%)          & 82.9\% & 8.9\% (0.57) & 4.8\% (0.55) \\
+\midrule
+\textit{Observed MBH98}  & \textit{1.62} & --- & --- & \textit{38.2\%} (\textit{17.0\%} full-c.) & --- & \multicolumn{2}{c}{\textit{$\mathrm{RE} = 0.50$ (short-c.) / $0.46$--$0.50$ (full-c.)}} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Table~\ref{tab:mc} and Figure~\ref{fig:mc} report a vectorized $N=1{,}000$ re-analysis across five null models, including a clean ``Pre-1902 ACF'' control that fits each series' autocorrelation strictly on 1400--1901 (prior to 20th-century warming). Two results stand out. First, across all 5,000 synthetic realizations, \emph{zero} trials come anywhere near the observed PC1 variance fraction of 38.2\% (even the leaked Raw ACF peaks at 25.5\%, and Pre-1902 ACF peaks at 15.4\%). The real North American network does not behave like 70 independent red-noise draws; roughly 15--20 high-elevation western U.S.\ chronologies share a strong, spatially coherent common signal spanning California, Nevada, Utah, and Colorado. Second, removing 20th-century trend leakage reduces null exceedance of $\mathrm{HSI} \ge 1.62$ nearly sixfold (from 49.4\% to 8.5\%, and 0.0\% under detrended AR(1)) and cuts null $\mathrm{RE}_{22,s} \ge 0.50$ rates by more than threefold (from 8.9\% to 2.6\%, or 1.6\% under conventional centering). Simultaneously, the newly added conventionally centered $\mathrm{RE}_{22,c}$ column demonstrates that $\mathrm{RE}>0$ false positives occur at 11--78\% even without short-centering, because regressing persistent noise onto a warming calibration interval (1902--1980) aligns random boundary excursions at 1901/1902 with the colder 1854--1901 verification period. That confirms MBH98's $\mathrm{RE}>0$ 99\%-confidence claim was indeed untenable, while refuting the impression that MBH98's observed PC1 structure and $\mathrm{RE}=0.50$ are routine artifacts of trendless noise.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\textwidth]{figures/fig1_mc_controls.pdf}
+\caption{Monte Carlo null-model diagnostics across $N=1{,}000$ trials per model. (a)~Distribution of variance explained by short-centered North American PC1 (boxes show interquartile range; whiskers span 1st--99th percentiles; diamonds denote maxima) versus the observed MBH98 network (38.2\% short-centered; 17.0\% full-centered). No synthetic realization approaches 38.2\%. (b)~Exceedance rates for observed MBH98 benchmarks ($\mathrm{HSI}\ge 1.62$ and 22-proxy verification $\mathrm{RE}\ge 0.50$ under short- and full-centered PCA), illustrating the sharp inflation induced by un-detrended trend leakage in the audit's Raw ACF model.}
+\label{fig:mc}
+\end{figure}
+
+\subsection{Calibration Weights vs.\ Mean-Shift Contributions in AD 1400, and the AD 1400--1600 Overgeneralization}
+
+In Section~4 and Section~7, \citet{wood2026} decomposes the AD~1400 reconstruction's 20th-century rise ($0.166\,^{\circ}\mathrm{C}$, defined as the 1902--1980 mean minus the 1400--1901 mean) into 55\% from Gaspé cedar ($+0.091\,^{\circ}\mathrm{C}$) and 47\% from North American PC1 ($+0.077\,^{\circ}\mathrm{C}$), with the remaining 20 indicators summing to $-0.002\,^{\circ}\mathrm{C}$. From this decomposition, the Clintel essay draws two sweeping inferences: first, that the Fennoscandian and Northern Urals tree-ring series ``receive almost no weight, because Mann's calibration rewards a rising trend and those two honest thermometers do not have one''; and second, that ``every version of the reconstruction that omits Gaspé and the bristlecones fails verification,'' justifying a D grade across the entire two-century interval AD~1400--1600. Both claims fail direct arithmetic verification.
+
+With one retained temperature eigenvector ($K=1$) and unit proxy weights, MBH98's inverse regression produces an exact linear functional of the standardized predictors $\mathbf{X}_s$ with zero intercept ($\bar{a}_{\mathrm{cal},1}=0$):
+\begin{equation}
+\widehat{T}_{\mathrm{NH}}(t) = \sum_{j=1}^{22} w_j X_{s,j}(t), \qquad
+w_j = \frac{\beta_j}{\|\boldsymbol{\beta}\|_2^2}\cdot \frac{\sigma_{\mathrm{PC1}}}{W_1}\cdot \frac{s_1}{s_2}\cdot h_1,
+\end{equation}
+where $\beta_j$ is the calibration regression coefficient of standardized proxy $j$ on instrumental PC1, $s_1/s_2$ is the variance-rescaling factor, and $h_1$ projects PC1 onto the Northern Hemisphere mean. (This closed-form expression reproduces \texttt{mbh.run\_matrix} to $1.67 \times 10^{-16}\,^{\circ}\mathrm{C}$; all 22 weights appear in Appendix~B.) Consequently, indicator $j$'s contribution to the 1902--1980 minus 1400--1901 mean difference is the \emph{product} $w_j \Delta\bar{X}_j$, where $\Delta\bar{X}_j = \bar{X}_{s,j,\mathrm{cal}} - \bar{X}_{s,j,\mathrm{pre}}$.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\textwidth]{figures/fig2_weights_and_steps.pdf}
+\caption{(a)~Exact AD~1400 calibration weights $|w_j|$ compared against mean-shift contributions $w_j\Delta\bar{X}_j$ for nine key indicators. Fennoscandia receives 60\% of the calibration weight of \texttt{NOAMER:pc01} and \texttt{NOAMER:pc06} receives a larger weight than \texttt{NOAMER:pc01}; their small bar lengths in Wood's rise decomposition reflect small $\Delta\bar{X}_j$, not small calibration weights. (b)~Verification $\mathrm{RE}$ across steps AD~1400 through AD~1600 under sequential proxy exclusions. Verification failure ($\mathrm{RE}=-0.65$) occurs exclusively in the 50-year AD~1400--1449 step.}
+\label{fig:weights_steps}
+\end{figure}
+
+Comparing $|w_j|$ against $w_j\Delta\bar{X}_j$ (Figure~\ref{fig:weights_steps}a; Appendix~B) exposes three factual errors in Clintel's statement about Fennoscandia and the Urals:
+\begin{enumerate}
+  \item \textbf{Fennoscandia does not receive ``almost no weight.''} Its exact regression weight ($w = +0.01463\,^{\circ}\mathrm{C}/\mathrm{SD}$, rank 7 of 22) is \textbf{60\% as large as \texttt{NOAMER:pc01}} ($+0.02446$) and essentially tied with Tasmania ($+0.01592$) and the two Quelccaya $\delta^{18}\mathrm{O}$ ice-core series ($+0.01480$, $+0.01470$). Meanwhile, \texttt{NOAMER:pc06} receives the second-largest magnitude weight of the entire network ($-0.03425$, 40\% larger than \texttt{NOAMER:pc01}) yet contributes $-0.006\,^{\circ}\mathrm{C}$ to the mean shift. The essay systematically confused a proxy's regression weight $w_j$ with its net mean-shift contribution $w_j \Delta\bar{X}_j$.
+  \item \textbf{Fennoscandia does possess a substantial 1902--1980 warming trend.} The audit's own \texttt{results/test1.json} lists \texttt{trend\_sd} $= +0.81\,\mathrm{SD}$ over 1902--1980 for \texttt{fenno-new.dat}, and its correlation with the Northern Hemisphere mean ($r = 0.34$) actually exceeds that of \texttt{NOAMER:pc01} ($r = 0.33$). Its mean-shift contribution is modest ($+0.003\,^{\circ}\mathrm{C}$) because its 1400--1901 mean was already close to its 1902--1980 mean ($\Delta\bar{X} = +0.206\,\mathrm{SD}$).
+  \item \textbf{Northern Urals is warmer in 1902--1980 than in 1400--1901.} Although \texttt{urals-new.dat} cooled slightly \emph{within} 1902--1980 (\texttt{trend\_sd} $= -0.43\,\mathrm{SD}$), producing near-zero calibration correlation with hemispheric PC1 ($r = -0.061$), its standardized 1902--1980 mean sits $+0.920\,\mathrm{SD}$ above its 1400--1901 mean---hardly an absence of modern warmth. Likewise, pooling the other 20 indicators into a single ``$-0.002\,^{\circ}\mathrm{C}$'' bar masks positive contributions from Quelccaya $\delta^{18}\mathrm{O}$ ($+0.017\,^{\circ}\mathrm{C}$, 10\% of the rise), Fennoscandia ($+0.003\,^{\circ}\mathrm{C}$), and \texttt{NOAMER:pc02} ($+0.002\,^{\circ}\mathrm{C}$) canceling negative contributions from Svalbard ($-0.010\,^{\circ}\mathrm{C}$) and \texttt{NOAMER:pc06} ($-0.006\,^{\circ}\mathrm{C}$).
+\end{enumerate}
+
+Equally inaccurate is the claim that omitting Gaspé and the Graybill chronologies causes verification to fail across AD~1400--1600. Table~\ref{tab:steps} and Figure~\ref{fig:weights_steps}b show the exact effect of removing Gaspé (both standalone \texttt{treeline11.dat} and ITRDB \texttt{cana036.txt}) and all 26 Graybill series across steps AD~1400, 1450, 1500, and 1600.
+
+\begin{table}[t]
+\centering
+\caption{Stepwise sensitivity of MBH98 reconstruction rise (1902--1980 minus pre-1902 mean), calibration $\mathrm{RE}$, and 1854--1901 verification statistics ($\mathrm{RE}$, $\mathrm{CE}$, $r^2$) when excluding all 26 Graybill chronologies, Gaspé cedar (\texttt{treeline11.dat} and \texttt{cana036.txt}), or both.}
+\label{tab:steps}
+\footnotesize
+\setlength{\tabcolsep}{5.5pt}
+\begin{tabular}{@{}llcccccc@{}}
+\toprule
+Step (Span) & Network Variant & $n$ & Rise ($^{\circ}\mathrm{C}$) & Cal.\ $\mathrm{RE}$ & Verif.\ $\mathrm{RE}$ & Verif.\ $\mathrm{CE}$ & Verif.\ $r^2$ \\
+\midrule
+AD 1400 (1400--1449) & Published              & 22 & $+0.166$ & 0.43 & $+0.50$ & $-0.16$ & 0.017 \\
+                     & No Graybill (26)       & 22 & $+0.107$ & 0.45 & $+0.40$ & $-0.40$ & 0.001 \\
+                     & No Gaspé               & 21 & $+0.120$ & 0.37 & $+0.24$ & $-0.78$ & 0.009 \\
+                     & \textbf{No Gaspé \& No Graybill} & 21 & $-0.043$ & 0.34 & $\mathbf{-0.65}$ & $-2.86$ & 0.004 \\
+\midrule
+AD 1450 (1450--1499) & Published              & 24 & $+0.198$ & 0.41 & $+0.50$ & $-0.17$ & 0.006 \\
+                     & No Graybill (26)       & 24 & $+0.167$ & 0.45 & $+0.48$ & $-0.21$ & 0.040 \\
+                     & No Gaspé               & 23 & $+0.134$ & 0.38 & $+0.32$ & $-0.59$ & 0.001 \\
+                     & \textbf{No Gaspé \& No Graybill} & 23 & $+0.044$ & \textbf{0.43} & $\mathbf{+0.31}$ & $-0.63$ & 0.003 \\
+\midrule
+AD 1500 (1500--1599) & Published              & 28 & $+0.179$ & 0.43 & $+0.48$ & $-0.22$ & 0.003 \\
+                     & No Graybill (26)       & 28 & $+0.153$ & 0.47 & $+0.39$ & $-0.43$ & 0.018 \\
+                     & No Gaspé               & 27 & $+0.118$ & 0.45 & $+0.43$ & $-0.34$ & 0.001 \\
+                     & \textbf{No Gaspé \& No Graybill} & 27 & $+0.059$ & \textbf{0.49} & $\mathbf{+0.47}$ & $-0.25$ & 0.005 \\
+\midrule
+AD 1600 (1600--1649) & Published              & 57 & $+0.175$ & 0.67 & $+0.52$ & $-0.12$ & 0.007 \\
+                     & \textbf{No Gaspé \& No Graybill} & 56 & $+0.144$ & 0.68 & $\mathbf{+0.51}$ & $-0.14$ & 0.006 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Removing either Gaspé or all 26 Graybill chronologies individually leaves positive verification $\mathrm{RE}$ ($+0.24$ to $+0.40$) and 64--72\% of the 20th-century rise even in AD~1400. Removing \emph{both} causes verification $\mathrm{RE}$ to collapse strictly in the 50-year AD~1400--1449 interval ($\mathrm{RE} = -0.65$). In AD~1450--1499 ($\mathrm{RE} = +0.31$) and AD~1500--1599 ($\mathrm{RE} = +0.47$, virtually identical to the published $+0.48$, with \emph{higher} calibration $\mathrm{RE}$ of $0.49$ vs.\ $0.43$), the stripped reconstruction passes $\mathrm{RE}$ verification and preserves a positive 20th-century rise. Indeed, \citet{wahl2007}'s Scenario~6 supplement---which \citet{wood2026} explicitly links---already reported $\mathrm{RE} = +0.42$ to $+0.43$ for AD~1450--1499 without Gaspé or bristlecone/foxtail pines. Generalizing a 50-year boundary fragility (1400--1449) into a blanket claim covering AD~1400--1600 misrepresents both the author's own code and his cited source.
+
+\subsection{Verification Geometry, the EOF1 Oracle Ceiling, and Step 1820 Regional Skill}
+
+A centerpiece of the December~19 revision is the finding that verification $r^2$ over 1854--1901 remains below $0.10$ prior to 1760 and falls from $0.31$--$0.37$ back down to $0.04$--$0.15$ when instrumental predictors are stripped from steps 1760--1820. From this, the grading table concludes for the algorithm overall that ``skill appears only where thermometer records are among the predictors.'' While the test highlights a genuine limitation of MBH98's sparse 19th-century verification metric, its broader conclusion rests on omitting two crucial controls.
+
+First, examine the verification target itself (\texttt{gridpoints-ver.loc}). Of the 172 Northern Hemisphere $5^{\circ}\times 5^{\circ}$ grid cells available over 1854--1901, 64 (37.2\%) lie in Europe ($15^{\circ}\mathrm{W}$--$45^{\circ}\mathrm{E}$, $35^{\circ}$--$72^{\circ}\mathrm{N}$), 32 (18.6\%) lie in North America, and 137 (79.7\%) lie within Europe, North America, and the North Atlantic combined. Moreover, over 1854--1901 this sparse hemispheric average exhibits a virtually flat linear trend of $+0.050\,^{\circ}\mathrm{C}$ ($\mathrm{SD} = 0.166\,^{\circ}\mathrm{C}$), sitting $-0.193\,^{\circ}\mathrm{C}$ below the 1902--1980 mean (whose linear trend is $+0.457\,^{\circ}\mathrm{C}$).
+
+How much interannual $r^2$ against this trendless, Euro-Atlantic sparse grid could even a \emph{noise-free} reconstruction of EOF1 achieve? Computing the exact calibration-period correlation of the \emph{actual, zero-error instrumental PC1} (\texttt{I.pcs[:,0]}) sets a tight upper bound: detrended instrumental PC1 explains $r^2 = 0.518$ of the full 1,082-cell Northern Hemisphere mean during 1902--1980, yet explains only \textbf{$r^2 = 0.078$} of the detrended 172-cell sparse verification average. Similarly, projecting the observed 1854--1901 sparse temperature field directly onto retained EOFs (an oracle upper bound) yields $r^2 = 0.267$ and $\mathrm{CE} = +0.109$ for $\mathrm{EVs}=[1]$, and drops to $r^2 = 0.110$ with \emph{negative} $\mathrm{CE} = -0.093$ for $\mathrm{EVs}=[1,2]$ (used in AD~1450--1599). Evaluating a low-frequency hemispheric EOF1 proxy reconstruction solely by its year-to-year $r^2$ against a trendless, Euro-Atlantic 48-year window demands greater interannual variance capture than true instrumental PC1 possesses over those same grid boxes.
+
+Second, partitioning Step~1820's 1854--1901 verification grid into its 64 European cells and 108 non-European Northern Hemisphere cells clarifies what the instrumental predictors actually contribute (Table~\ref{tab:step1820}; Figure~\ref{fig:verif_local}a).
+
+\begin{table}[t]
+\centering
+\caption{Geographic decomposition of Step~1820 calibration and 1854--1901 verification skill across the full 112-series network (\texttt{ALL}), the 88 pure-proxy network (\texttt{PR}, excluding \texttt{temp-*}, \texttt{prec-*}, \texttt{england}, and \texttt{europe}), and Mann's Experiment~13 24-series instrumental-only network (\texttt{IN}, 2 retained EOFs).}
+\label{tab:step1820}
+\footnotesize
+\setlength{\tabcolsep}{4.8pt}
+\begin{tabular}{@{}lccccccccc@{}}
+\toprule
+& Full-NH Cal. & \multicolumn{2}{c}{All 172 NH Cells} & \multicolumn{3}{c}{Europe (64 Cells, 37.2\%)} & \multicolumn{3}{c}{Non-Europe NH (108 Cells, 62.8\%)} \\
+\cmidrule(lr){3-4}\cmidrule(lr){5-7}\cmidrule(lr){8-10}
+Step 1820 Subset & Detr.\ $r^2$ & $\mathrm{RE}$ / $\mathrm{CE}$ & $r^2$ & $\mathrm{RE}$ & $\mathrm{CE}$ & $r^2$ & $\mathrm{RE}$ & $\mathrm{CE}$ & $r^2$ \\
+\midrule
+\texttt{1820 ALL} (112, 11 EVs) & 0.57 & $+0.68$ / $+0.26$ & 0.365 & $+0.84$ & $+0.80$ & 0.837 & $+0.44$ & $-0.32$ & 0.009 \\
+\texttt{1820 PR} (88, 11 EVs)   & \textbf{0.57} & $+0.49$ / $-0.18$ & 0.069 & $-0.05$ & $-0.34$ & 0.022 & $\mathbf{+0.55}$ & $\mathbf{-0.06}$ & \textbf{0.057} \\
+\texttt{1820 IN} (24, 2 EVs)    & \textbf{0.04} & $+0.37$ / $-0.48$ & 0.128 & $+0.59$ & $+0.48$ & 0.684 & $+0.06$ & $-1.21$ & 0.006 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Table~\ref{tab:step1820} confirms one valid point while refuting the essay's sweeping verdict. Because long European instrumental records sit inside the predictor roster from 1760 onward, \texttt{1820 ALL} achieves $r^2 = 0.837$ ($\mathrm{RE} = 0.84$, $\mathrm{CE} = 0.80$) on the 64 European verification cells, inflating the aggregate 172-cell verification $r^2$ from $0.069$ to $0.365$. Yet the claim that ``the proxies in those steps add little'' is demonstrably false:
+\begin{itemize}
+  \item In 1902--1980 full-hemisphere calibration, the 88 pure proxies (\texttt{1820 PR}) explain \textbf{57\% of detrended Northern Hemisphere variance} (\texttt{cal\_r2\_detr} $= 0.566$), identical to \texttt{1820 ALL} ($0.566$). By contrast, the 24 instrumental records alone (\texttt{1820 IN}) explain only \textbf{3.8\%} ($0.038$) and score worse on both total verification $\mathrm{RE}$ ($+0.37$ vs.\ $+0.49$) and $\mathrm{CE}$ ($-0.48$ vs.\ $-0.18$).
+  \item Across the \textbf{108 non-European Northern Hemisphere verification grid cells} (62.8\% of the verification network), pure proxies (\texttt{1820 PR}) outperform \emph{both} \texttt{1820 ALL} and \texttt{1820 IN} on every single metric ($\mathrm{RE} = +0.55$ vs.\ $+0.44$ and $+0.06$; $\mathrm{CE} = -0.06$ vs.\ $-0.32$ and $-1.21$; $r^2 = 0.057$ vs.\ $0.009$ and $0.006$).
+  \item At the 5-year smoothed timescale (with $\mathrm{EVs}=[1,2]$), pure proxies achieve verification $r^2 = 0.215$, exceeding both \texttt{1820 ALL} ($0.175$) and \texttt{1820 IN} ($0.001$).
+\end{itemize}
+Furthermore, \path{later_steps_and_single_step.py} (line~12) drops all instrumental records while keeping all 9--11 spatial eigenvectors fixed rather than re-optimizing the eigenvector count (as Mann et al.\ did in Experiment~12), and drops \texttt{prec-*} precipitation stations alongside thermometers while describing all excluded series as ``thermometer records.''
+
+\subsection{Local Temperature Correlations, Code Defects, and Post-1993 Dendroclimatology}
+
+Section~7 of \texttt{Technical audit.html} compares each localized AD~1400 indicator against annual and June--July--August (JJA) instrumental temperatures in its single $5^{\circ}\times 5^{\circ}$ grid cell over 1902--1980, concluding that Gaspé cedar ($r = 0.05$ detrended JJA) and North American PC1 ($r = -0.06$ detrended JJA) show ``no evidence for them apart from one shared trend.'' Inspecting \path{code/local_temperature_and_splice.py} reveals two outright software bugs alongside three serious biophysical oversights (Figure~\ref{fig:verif_local}b).
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\textwidth]{figures/fig3_verif_and_local.pdf}
+\caption{(a)~Step~1820 calibration and regional verification skill comparing all 112 predictors, 88 pure proxies, and 24 instrumental predictors alone. While European stations drive the European verification $r^2$ (0.84), pure proxies match full-NH detrended calibration skill (0.57 vs.\ 0.04 for instrumental-only) and outperform both alternatives across the 108 non-European NH cells. (b)~Impact of correcting two bugs in \texttt{local\_temperature\_and\_splice.py} (Greenland dictionary key typo and Southern Hemisphere JJA-for-summer error) and accounting for biological persistence in Gaspé cedar via 11-year smoothing (all values linearly detrended over 1902--1980).}
+\label{fig:verif_local}
+\end{figure}
+
+First, \texttt{local\_temperature\_and\_splice.py} (line~34) defines a coordinate dictionary entry \texttt{'westgreen.dat': (66, -45)}, whereas the actual proxy column name in the step matrix is \texttt{'westgreen-o18.dat'}. Because of this typo, the script silently falls through to an \texttt{else} branch, writes \texttt{n = 0, NaN} into \texttt{results/test1.json}, and drops West Greenland from the local-temperature table. Correcting the key yields a strong, detrended local temperature correlation of $r = +0.57$ annual ($+0.56$ detrended) and $r = +0.47$ JJA ($+0.51$ detrended, $n = 75$, $p < 10^{-5}$).
+
+Second, line~54 computes ``local summer'' for every proxy using 0-indexed months \texttt{[5, 6, 7]} (June--August) regardless of hemisphere. Consequently, \texttt{npatagonia.dat} ($38^{\circ}\mathrm{S}$) and \texttt{tasmania.dat} ($43^{\circ}\mathrm{S}$) were tested against \emph{austral winter} and tabulated under ``Local summer $r$.'' Replacing JJA with austral summer (December--February, \texttt{[11, 0, 1]}) raises North Patagonia from $r = -0.04$ (detrended winter) to $r = +0.36$ (detrended summer, $p < 0.002$) and Tasmania from $+0.24$ to $+0.32$ (detrended annual $+0.43$).
+
+Third, judging high-persistence conifers solely by unsmoothed year-to-year detrended correlations ignores well-known dendrobiological memory (multi-year needle retention and non-structural carbohydrate storage). Over 1902--1980, Gaspé northern white cedar (\texttt{treeline11.dat}) has lag-1 autocorrelation $0.674$ ($0.288$ detrended), compared to $0.193$ ($0.008$ detrended) for local JJA temperature. At lag $-2$ (summer temperature leading ring width by two years), detrended correlation rises from $0.049$ to $0.182$ (raw $0.446$), and after applying an 11-year moving average to both series, Gaspé tracks local summer temperature at \textbf{$r = 0.85$} raw and \textbf{$r = 0.59$ linearly detrended}. Section~13 of \texttt{Technical audit.html} briefly notes that its test ``cannot detect a response that exists only at multi-decade scales,'' yet that caveat was stripped from the Clintel essay.
+
+Fourth, comparing \texttt{NOAMER:pc01} against the single $5^{\circ}\times 5^{\circ}$ grid box containing Sheep Mountain ($35^{\circ}$--$40^{\circ}\mathrm{N}$, $115^{\circ}$--$120^{\circ}\mathrm{W}$) tests alpine bristlecone pines growing near 3,500\,m elevation against a $\sim 240{,}000\,\mathrm{km}^2$ box dominated by low-elevation desert and Central Valley stations (including Death Valley, Las Vegas, and Fresno) 2,500--3,500\,m lower. Even against that coarse box, the audit's own table records $r = +0.28$ ($n = 48$) for \texttt{NOAMER:pc01} over 1854--1901---prior to the 20th-century $\mathrm{CO}_2$ rise---a positive pre-1902 signal that Clintel does not mention. Moreover, \texttt{prep\_graybill.py} excludes all 26 chronologies credited to D.\ A.\ Graybill---37\% of the entire AD~1400 North American network---including non-trending sites (\texttt{ca532}, \texttt{ca535}, \texttt{nv517}, \texttt{az510}, \texttt{co547}), leaving predominantly lower-elevation moisture-sensitive chronologies (such as Arkansas bald cypress and arid Southwest pinyon/ponderosa) to carry temperature variance.
+
+Fifth, the Clintel essay presents \citet{graybill1993}'s $\mathrm{CO}_2$-fertilization hypothesis as the standing scientific explanation for bristlecone growth surges, ignoring more than three decades of subsequent research. \citet{salzer2009} and \citet{bunn2011} sampled paired bristlecone pine stands along narrow elevation transects---comparing upper-treeline trees against trees only $\sim 150\,\mathrm{m}$ downslope exposed to identical atmospheric $\mathrm{CO}_2$---and demonstrated that unprecedented 20th-century ring-width growth occurs strictly within the temperature-limited upper treeline belt and tracks alpine summer warming. While the \citet{nrc2006} panel prudently advised avoiding strip-bark specimens in temperature reconstructions due to physiological confounding, presenting \citet{graybill1993} without mentioning \citet{salzer2009} or subsequent bristlecone-free reconstructions omits decisive literature.
+
+\subsection{The MBH99 Millennial Claim: Truncated Windows and Annual vs.\ Low-Frequency Error Bars}
+
+Two additional errors compromise the essay's critique of MBH99's claim that the 1990s were likely the warmest decade and 1998 the warmest year of the millennium.
+
+First, in Section~11---added on December~19 at McIntyre's suggestion---\path{later_steps_and_single_step.py} carries the 14-series AD~1000 network forward alone to 1980, notes that 10 of its 20 warmest individual years fall before 1902 and that its warmest pre-1902 decade (1166--1175, $+0.105\,^{\circ}\mathrm{C}$) trails its warmest 20th-century decade (1933--1942, $+0.160\,^{\circ}\mathrm{C}$) by $0.055\,^{\circ}\mathrm{C}$, and concludes that ``the proxies that reach back a thousand years therefore cannot separate the twentieth century from the twelfth, and the ranking of the 1990s rested on setting thermometer readings beside proxy estimates that cannot make that distinction.'' This test has an elementary temporal blind spot: \textbf{the AD~1000 proxy series end in 1980}. They cannot test the 1990s or 1998 because those years do not exist in the proxy matrix. In MBH99's own instrumental file (\path{nhem-raw.dat}), the 1971--1980 instrumental mean is only $+0.053\,^{\circ}\mathrm{C}$ above the 1902--1980 baseline (annual maximum through 1980: $+0.31\,^{\circ}\mathrm{C}$), whereas 1990--1998 jumps to $+0.50\,^{\circ}\mathrm{C}$ and 1998 reaches $+0.85\,^{\circ}\mathrm{C}$. Even across the truncated 1000--1980 span---before the decisive post-1980 warming---every multi-year average in the AD~1000 proxy reconstruction still peaks in the 20th century (10-year: $+0.160$ vs.\ $+0.105\,^{\circ}\mathrm{C}$; 30-year: $+0.080$ vs.\ $+0.032\,^{\circ}\mathrm{C}$; 50-year: $+0.072$ vs.\ $+0.023\,^{\circ}\mathrm{C}$).
+
+Second, Clintel writes that ``the warmest thirty years of his reconstruction before 1902 sit $0.47\,^{\circ}\mathrm{C}$ below the thermometer average for the 1990s, a gap no larger than his own two-sigma band of $0.48$.'' Inspecting NOAA NCEI's official metadata (\path{mann99-nhem-noaa.txt}) and the four numerical columns of Penn State's \path{nhem-standerr-labeled.dat} reveals an apples-to-oranges mismatch (Appendix~C). The $0.2403\,^{\circ}\mathrm{C}$ ($2\sigma = 0.4807\,^{\circ}\mathrm{C}$) value is the \textbf{annual} total standard error, formed in exact quadrature from two components stored in columns~4 and~5 of the file:
+\begin{equation}
+\sigma_{\mathrm{annual}}(\text{AD 1000}) = \sqrt{0.2061^2 + 0.1236^2} = 0.2403\,^{\circ}\mathrm{C}.
+\end{equation}
+Comparing across steps (Appendix~C), the $0.1236\,^{\circ}\mathrm{C}$ term scales rigidly as $0.812$ times the annual calibration residual standard deviation at every step from AD~1000 to 1820 (representing high-frequency unresolved variance), whereas the $0.2061\,^{\circ}\mathrm{C}$ term jumps sharply prior to AD~1600 to capture inflated low-frequency ($>40$-year) uncertainty. Thus, applying the full \emph{annual} $2\sigma$ band ($0.481\,^{\circ}\mathrm{C}$) to a comparison between a 30-year medieval mean and a 9-year instrumental mean retains high-frequency annual noise that averages down over multidecadal windows; against the low-frequency $2\sigma$ component alone ($2 \times 0.2061 = 0.412\,^{\circ}\mathrm{C}$), the $0.47\,^{\circ}\mathrm{C}$ gap exceeds $2\sigma$. Conversely, on a strict single-year basis, 1998 ($+0.85\,^{\circ}\mathrm{C}$) sits $0.58\,^{\circ}\mathrm{C}$ above the warmest single reconstructed medieval year (1249, $+0.27\,^{\circ}\mathrm{C}$), exceeding even the annual $2\sigma$ band.
+
+\section{Discussion}
+
+\subsection{Separating Legitimate Technical Findings from Overreach}
+
+A disciplined refutation must distinguish valid criticisms from defective extensions. Strip away the misread archive captions, coding bugs, suppressed null-model diagnostics, and polemical rhetoric, and what remains in \citet{wood2026} aligns closely with the consensus already reached by the \citet{nrc2006} panel twenty years ago:
+\begin{itemize}
+  \item MBH98's early archival documentation was poor; replicating the published series required discovering undocumented choices (unit weights, six AD~1400/1450 NOAMER PCs, an AD~1650 step), and the MBH99 proxy archives at both Penn State and NOAA omit \texttt{morc014} \citep{soderqvist2021}.
+  \item Short-centered PCA is statistically improper and biases leading eigenvectors toward 20th-century trends \citep{mcintyre2005grl,huybers2005}, even though correcting centering while retaining six PCs alters the final MBH98 curve very little ($r = 0.98$).
+  \item MBH98's footnote asserting 99\% significance for any $\mathrm{RE} > 0$ is invalid for scalar Northern Hemisphere $\mathrm{RE}$, and pre-1600 MBH98 residuals violate the white-noise assumption ($\mathrm{AC}_1 = 0.43$--$0.48$).
+  \item Prior to AD~1600---and especially in the 50-year AD~1400--1449 interval and the 14-series AD~1000--1399 extension---MBH98/99 relied on a sparse proxy network with weak interannual out-of-sample verification over 1854--1901, justifying the \citet{nrc2006} panel's calibrated verdict of high confidence over the last four centuries and lower confidence prior to AD~1600.
+\end{itemize}
+None of these findings, however, supports the Clintel essay's headline thesis that MBH98 lacked proxy skill after 1600, that Mann concealed instrumental predictors or Figure~7's 1981--1995 extension, that Fennoscandian trees received almost no weight, or that synthetic red noise routinely reproduces the real network's leading component.
+
+\subsection{Unilateral Revision Bias and Epistemic Risks of AI-Assisted Auditing}
+
+The December~19 correction log in \citet{wood2026} offers an instructive case study in confirmation bias during LLM-assisted scientific auditing. Large language models are exceptionally capable at reverse-engineering legacy Fortran and automating sensitivity sweeps, yet they are equally susceptible to asymmetric framing by human prompters and reviewers. Between December~11 and December~19, eight substantive revisions were implemented solely in response to feedback from Stephen McIntyre. Every single revision shifted grades downward against Mann (1760--1980 from B to C; overall algorithm from C$-$ to D+; disclosure separated and lowered to F), withdrew criticisms of McIntyre and McKitrick, revoked credit to Mann for the MBH99 PC1 adjustment, and adopted Climate Audit tests and vocabulary (\texttt{bodge multiplier})---without soliciting a single comment from Mann, Bradley, Hughes, Wahl, Ammann, Huybers, or any independent paleoclimatologist.
+
+Hasty unilateral revision also left visible version-control artifacts across the release package (cataloged in Appendix~A): Clintel's body text quotes post-1760 proxy-only verification $r^2$ as ``0.04 to 0.08'' while its own embedded grading chart states ``0.04 to 0.15''; the zip archive's \path{charts/grading-table-revised.png} still carries the outdated single D grade for disclosure and candor; \path{results/m99.json} still contains only 13 proxies (omitting \path{morc014}); and \path{later_steps_and_single_step.py} still prints ``13 indicators'' while executing on 14. Meanwhile, republishing the piece on Clintel stripped out Section~13's methodological limitations while framing the 1998 study as ``word of gospel for the climate change industrial complex.''
+
+\subsection{The 28-Year Time Capsule: Paleoclimatology Since 1999}
+
+The most consequential distortion in \citet{wood2026} is one of proportion. Spending thousands of words issuing letter grades to a 1998/1999 pioneering prototype in late 2026---while dismissing the entire subsequent quarter-century of paleoclimatology in a single clause (``it does not touch the thermometer record or the later reconstructions built by other hands'')---leaves non-specialist readers with the false impression that modern understanding of Common Era temperature history still hinges on 14--22 proxies and short-centered PCA.
+
+In reality, the scientific literature absorbed the legitimate statistical lessons of the 2003--2007 debate nearly two decades ago. \citet{mann2008} replaced MBH98/99 with a 1,209-proxy global network calibrated via regularized Errors-in-Variables (EIV) and Composite-Plus-Scaling (CPS) without short-centered PCA, explicitly confirming anomalous late-20th-century warmth over at least 1,300 years \emph{even with all tree-ring data removed} and without bristlecone pines. Independent teams using distinct databases and methodologies---including wavelet-based low-frequency combinations \citep{moberg2005}, the seven-method multi-proxy synthesis of the \citet{pages2k2019} across 692 records, global coherence analyses showing that pre-industrial warm and cold epochs lacked global synchronicity whereas modern warming is synchronous across $>98\%$ of the globe \citep{neukom2019}, and the Sixth Assessment Report of the \citet{ipcc2021}---have independently corroborated the core geophysical conclusion that recent multidecadal warming is unprecedented in at least the past 2,000 years. Auditing MBH98 in 2026 is a worthwhile historical and computational-reproducibility exercise; presenting it as an indictment of climate science is a 28-year strawman.
+
+\subsection{Toward Rigorous Standards for LLM-Assisted Scientific Audits}
+
+If AI-assisted computational auditing is to earn credibility as a tool for open science rather than partisan litigation, four minimal standards should be treated as non-negotiable:
+\begin{enumerate}
+  \item \textbf{Mandatory primary-text verification:} Never infer concealment from a sparse data README without checking the published paper, figure captions, and archived manuscript files.
+  \item \textbf{Pre-registered controls and complete reporting:} Report all computed null-model diagnostics (including variance fractions and exact observed-threshold exceedances), avoid estimating null autocorrelation across non-stationary signal periods, and include oracle upper bounds whenever verification windows are short or spatially skewed.
+  \item \textbf{Basic software hygiene:} Unit-test dictionary lookups, hemisphere-specific seasonality, and artifact version parity before publishing numerical tables.
+  \item \textbf{Bilateral review:} When auditing a contested literature, solicit technical review from methodological experts on \emph{both} sides of the dispute rather than iterating exclusively with one litigant.
+\end{enumerate}
+
+\bibliographystyle{plainnat}
+\bibliography{references}
+
+\clearpage
+\appendix
+\section*{Supplementary Material}
+\addcontentsline{toc}{section}{Supplementary Material}
+
+\section{Inventory of Code Defects and Package Version Discrepancies}
+
+Table~\ref{tab:bugs} summarizes concrete software errors, primary-source omissions, and internal inconsistencies identified across \texttt{MBH-hockey-stick-audit.zip} and the published Clintel / \textit{Ad Crucem News} text.
+
+\begin{table}[!htbp]
+\centering
+\caption{Catalog of code defects, unverified archival claims, and cross-artifact discrepancies in \citet{wood2026}.}
+\label{tab:bugs}
+\footnotesize
+\renewcommand{\arraystretch}{1.15}
+\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{3.45cm}>{\raggedright\arraybackslash}p{2.35cm}>{\raggedright\arraybackslash}X@{}}
+\toprule
+Location & Defect Type & Description and Verified Numerical Impact \\
+\midrule
+\path{local_temperature_and_splice.py} (L34) & Dictionary key typo & Uses \texttt{'westgreen.dat'} instead of \texttt{'westgreen-o18.dat'}, outputting \texttt{n=0, NaN} in \texttt{test1.json}. Fixing the key restores $r_{\mathrm{ann}}=0.57$ ($0.56$ detrended) and $r_{\mathrm{JJA}}=0.47$ ($0.51$ detrended). \\
+\path{local_temperature_and_splice.py} (L54) & Hemisphere season bug & Computes JJA (\texttt{[5,6,7]}) as ``local summer'' for Southern Hemisphere proxies. Using DJF (\texttt{[11,0,1]}) raises \texttt{npatagonia.dat} from $-0.04$ to $+0.36$ detrended and \texttt{tasmania.dat} from $+0.24$ to $+0.32$ ($+0.43$ annual). \\
+\path{mc.py} (L12--24) & Misattributed leaked null model & Computes raw 581-lag un-detrended sample ACF (labeled MM05's ARFIMA model in report) and omits conventionally centered 22-proxy $\mathrm{RE}$ (\texttt{Uc[:,:6]}). Fitting ACF pre-1902 cuts $\mathrm{HSI}\ge 1.62$ from $49.4\%$ to $8.5\%$ and $\mathrm{RE}\ge 0.50$ from $8.9\%$ to $2.6\%$. \\
+\path{results/mc.json} vs.\ report tables & Omitted diagnostics & Stores \texttt{ev1\_short} ($3.5\%$--$13.6\%$ vs.\ observed $38.2\%$) and \texttt{frac\_short\_gt15} ($0.0\%$ for AR(1)), yet omits both from \texttt{Technical audit.html} and Clintel prose; Clintel also drops the \texttt{ar1\_02} row ($3.6\%$ HS). \\
+\texttt{Technical audit.html} (Sec.~8) & Unread caption & Admits not checking MBH98's Fig.~7 caption; \path{MultiProxy/multiproxy.txt} explicitly discloses ``1610--1980 update with raw data from 1981--1995.'' \\
+\path{later_steps_and_single_step.py} (L12, L34) & Un-reoptimized EVs \& stale label & Drops \texttt{temp-*} and \texttt{prec-*} (including precipitation) without re-selecting EVs; hardcodes print string ``13 indicators'' while executing on 14 series. \\
+\path{results/m99.json} & Stale JSON output & Retains only 13 proxies (missing \texttt{morc014}), out of sync with \texttt{mbh99\_tests.txt} (14 proxies). \\
+\path{charts/grading-table-revised.png} vs.\ Clintel & Stale chart \& text mismatch & Zip PNG keeps single D grade for ``Disclosure and candor'' while Clintel displays split F/C; Clintel prose cites $r^2$ of ``0.04 to 0.08'' while its own embedded table states ``0.04 to 0.15.'' \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\clearpage
+\section{Exact AD 1400 Calibration Weights and Mean-Shift Contributions}
+
+Table~\ref{tab:weights} lists the closed-form AD~1400 calibration weights $w_j$ for all 22 standardized indicators (ordered by $|w_j|$), alongside their standardized 1902--1980 minus 1400--1901 shifts $\Delta\bar{X}_j$, net rise contributions $w_j \Delta\bar{X}_j$, and 1902--1980 calibration correlations with instrumental PC1. The exact intercept is $0.00000\,^{\circ}\mathrm{C}$ and the analytical reconstruction matches \texttt{mbh.run\_matrix} to $1.67 \times 10^{-16}\,^{\circ}\mathrm{C}$.
+
+\begin{table}[!htbp]
+\centering
+\caption{Complete AD~1400 exact inverse-regression weights ($w_j$), mean shifts ($\Delta\bar{X}_j$), rise contributions ($w_j \Delta\bar{X}_j$, summing to $+0.16640\,^{\circ}\mathrm{C}$), and 1902--1980 correlations with instrumental PC1.}
+\label{tab:weights}
+\footnotesize
+\setlength{\tabcolsep}{6pt}
+\begin{tabular}{@{}rlrrrr@{}}
+\toprule
+Rank & Indicator & Weight $w_j$ ($^{\circ}\mathrm{C}/\mathrm{SD}$) & $\Delta\bar{X}_j$ (SD) & Contrib.\ ($^{\circ}\mathrm{C}$) & $r$ w/ Inst.\ PC1 \\
+\midrule
+ 1 & \texttt{treeline11.dat} (Gaspé cedar) & $+0.04609$ & $+1.981$ & $+0.09129$ & $+0.589$ \\
+ 2 & \texttt{NOAMER:pc06}                    & $-0.03425$ & $+0.182$ & $-0.00622$ & $-0.560$ \\
+ 3 & \texttt{NOAMER:pc01} (Bristlecone PC1)  & $+0.02446$ & $+3.166$ & $+0.07745$ & $+0.463$ \\
+ 4 & \texttt{tasmania.dat}                   & $+0.01592$ & $-0.121$ & $-0.00192$ & $+0.300$ \\
+ 5 & \texttt{quelc2-o18.dat}                 & $+0.01480$ & $+0.621$ & $+0.00919$ & $+0.313$ \\
+ 6 & \texttt{quelc1-o18.dat}                 & $+0.01470$ & $+0.525$ & $+0.00771$ & $+0.311$ \\
+ 7 & \texttt{fenno-new.dat} (Fennoscandia)   & $+0.01463$ & $+0.206$ & $+0.00301$ & $+0.302$ \\
+ 8 & \texttt{quelc2-accum.dat}               & $-0.01231$ & $+0.233$ & $-0.00287$ & $-0.256$ \\
+ 9 & \texttt{NOAMER:pc02}                    & $-0.01174$ & $-0.171$ & $+0.00201$ & $-0.227$ \\
+10 & \texttt{npatagonia.dat}                 & $+0.00856$ & $-0.085$ & $-0.00073$ & $+0.181$ \\
+11 & \texttt{svalbard.dat}                   & $-0.00805$ & $+1.225$ & $-0.00987$ & $-0.171$ \\
+12 & \texttt{westgreen-o18.dat}              & $+0.00769$ & $+0.090$ & $+0.00069$ & $+0.161$ \\
+13 & \texttt{NOAMER:pc05}                    & $-0.00477$ & $-0.016$ & $+0.00008$ & $-0.095$ \\
+14 & \texttt{seprecip-ga.dat}                & $+0.00456$ & $+0.032$ & $+0.00015$ & $+0.097$ \\
+15 & \texttt{quelc1-accum.dat}               & $-0.00445$ & $-0.069$ & $+0.00031$ & $-0.094$ \\
+16 & \texttt{Stahle Southwest PCs:pc01.out}  & $+0.00363$ & $+0.094$ & $+0.00034$ & $+0.076$ \\
+17 & \texttt{yakut.dat}                      & $-0.00298$ & $+0.599$ & $-0.00178$ & $-0.063$ \\
+18 & \texttt{urals-new.dat} (Northern Urals) & $-0.00288$ & $+0.920$ & $-0.00264$ & $-0.061$ \\
+19 & \texttt{NOAMER:pc03}                    & $-0.00261$ & $+0.044$ & $-0.00011$ & $-0.055$ \\
+20 & \texttt{NOAMER:pc04}                    & $-0.00234$ & $-0.133$ & $+0.00031$ & $-0.050$ \\
+21 & \texttt{seprecip-sc.dat}                & $+0.00164$ & $+0.009$ & $+0.00001$ & $+0.035$ \\
+22 & \texttt{seprecip-nc.dat}                & $+0.00003$ & $+0.079$ & $+0.00000$ & $+0.001$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\FloatBarrier
+\section{Quadrature Decomposition of MBH99 Archival Uncertainties}
+
+Table~\ref{tab:mbh99se} documents the four uncertainty columns archived in Penn State's \path{DATA/RECONS/nhem-standerr-labeled.dat} (matched identically in NOAA's \path{mann99-nhem-noaa.txt}, where \texttt{nhem\_1se} and \texttt{nhem\_2se} are explicitly labeled \texttt{annual}) alongside MBH98's archived annual $1\sigma$ (\path{nhmean.dat}). At every step, $\sigma_{\mathrm{annual}} = \sqrt{c_3^2 + c_4^2}$ holds identically; $c_4$ scales strictly as $0.812 \times \sigma_{\mathrm{MBH98}}$, while $c_3$ inflates sharply before AD~1600 to reflect unresolved low-frequency variance.
+
+\begin{table}[!htbp]
+\centering
+\caption{Stepwise comparison of MBH99 annual uncertainty columns ($^{\circ}\mathrm{C}$) against MBH98 annual $1\sigma$.}
+\label{tab:mbh99se}
+\footnotesize
+\setlength{\tabcolsep}{7pt}
+\begin{tabular}{@{}rrrrrrr@{}}
+\toprule
+Year & MBH99 $1\sigma$ & MBH99 $2\sigma$ & Col.\ 3 ($\sigma_{\mathrm{LF}}$) & Col.\ 4 ($\sigma_{\mathrm{HF}}$) & $\sqrt{c_3^2+c_4^2}$ & MBH98 $1\sigma$ \\
+\midrule
+1000 & 0.2403 & 0.4807 & 0.2061 & 0.1236 & 0.2403 & --- \\
+1400 & 0.2438 & 0.4875 & 0.2119 & 0.1205 & 0.2438 & 0.1483 \\
+1450 & 0.2458 & 0.4917 & 0.2137 & 0.1215 & 0.2458 & 0.1496 \\
+1500 & 0.2438 & 0.4875 & 0.2119 & 0.1205 & 0.2438 & 0.1483 \\
+1600 & 0.1328 & 0.2655 & 0.0968 & 0.0909 & 0.1328 & 0.1119 \\
+1650 & 0.1223 & 0.2446 & 0.0891 & 0.0837 & 0.1223 & 0.1031 \\
+1700 & 0.1245 & 0.2489 & 0.0907 & 0.0852 & 0.1245 & 0.1049 \\
+1750 & 0.1287 & 0.2574 & 0.0938 & 0.0881 & 0.1287 & 0.1084 \\
+1760 & 0.1223 & 0.2446 & 0.0891 & 0.0837 & 0.1223 & 0.1031 \\
+1780 & 0.1156 & 0.2311 & 0.0842 & 0.0791 & 0.1156 & 0.0974 \\
+1820 & 0.1132 & 0.2265 & 0.0825 & 0.0775 & 0.1132 & 0.0954 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\end{document}
